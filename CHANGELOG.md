@@ -1,11 +1,21 @@
 # Changelog
 
 All notable changes to this project will be documented in this file.
+## [2.7.5] — 2026-12-04
+
+### Features
+
+- Add VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_DOCUMENT_SIGNATURE_INITIALIZED event and related documentation
+
 ## [2.7.4] — 2026-11-27
 
 ### Features
 
 - Add gender and delivery configurations to vehicle registration durable powers of attorney response
+
+### Miscellaneous
+
+- Release v2.7.4
 
 ## [2.7.3] — 2026-11-24
 
