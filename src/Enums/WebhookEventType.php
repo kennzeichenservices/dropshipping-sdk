@@ -28,6 +28,7 @@ enum WebhookEventType: string
     case VehicleRegistrationDocumentSignatureFailed = 'VEHICLE_REGISTRATION_DOCUMENT_SIGNATURE_FAILED';
     case VehicleRegistrationDurablePowerOfAttorneyCompletion = 'VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_COMPLETION';
     case VehicleRegistrationDurablePowerOfAttorneyError = 'VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_ERROR';
+    case VehicleRegistrationDurablePowerOfAttorneyDocumentSignatureInitialized = 'VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_DOCUMENT_SIGNATURE_INITIALIZED';
 
     /**
      * Placeholder for event types this SDK version does not know.

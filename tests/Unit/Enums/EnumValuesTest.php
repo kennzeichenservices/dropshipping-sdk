@@ -108,8 +108,9 @@ final class EnumValuesTest extends TestCase
         self::assertSame('VEHICLE_REGISTRATION_DOCUMENT_SIGNATURE_FAILED', WebhookEventType::VehicleRegistrationDocumentSignatureFailed->value);
         self::assertSame('VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_COMPLETION', WebhookEventType::VehicleRegistrationDurablePowerOfAttorneyCompletion->value);
         self::assertSame('VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_ERROR', WebhookEventType::VehicleRegistrationDurablePowerOfAttorneyError->value);
+        self::assertSame('VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_DOCUMENT_SIGNATURE_INITIALIZED', WebhookEventType::VehicleRegistrationDurablePowerOfAttorneyDocumentSignatureInitialized->value);
         self::assertSame('UNKNOWN', WebhookEventType::Unknown->value);
-        self::assertCount(18, WebhookEventType::cases());
+        self::assertCount(19, WebhookEventType::cases());
     }
 
     public function test_vehicle_deregistration_vehicle_type_values(): void
