@@ -779,7 +779,9 @@ eligible for a change, and `404` means the order ID is unknown.
 
 Requires API 2.7.0. A durable power of attorney (Dauervollmacht) lets a company authorise vehicle
 registrations once instead of signing a power of attorney per order. Creating one mails the signer
-and starts the signing; the outcome arrives as a webhook.
+and starts the signing. The signing URL arrives as
+`VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_DOCUMENT_SIGNATURE_INITIALIZED`, the outcome as
+`..._COMPLETION` or `..._ERROR`.
 
 ```php
 use Dropshipping\DS;
@@ -983,6 +985,7 @@ The SDK follows these patterns:
 | `VEHICLE_REGISTRATION_DOCUMENT_SIGNATURE_INITIALIZED` | `VehicleRegistrationDocumentSignatureInitializedEvent` | Signing started — send the customer to `documentSignatureUrl` |
 | `VEHICLE_REGISTRATION_DOCUMENT_SIGNATURE_SUCCEEDED` | `VehicleRegistrationDocumentSignatureSucceededEvent` | Documents signed — `applicationFiles` carries them, each with a `fileAccessKey` for `downloadApplicationFileContent()` |
 | `VEHICLE_REGISTRATION_DOCUMENT_SIGNATURE_FAILED` | `VehicleRegistrationDocumentSignatureFailedEvent` | Signing failed, with an optional `message` |
+| `VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_DOCUMENT_SIGNATURE_INITIALIZED` | `VehicleRegistrationDurablePowerOfAttorneyDocumentSignatureInitializedEvent` | Signing of a durable power of attorney started. Send the signer to `documentSignatureUrl`. Carries `durablePowerOfAttorney->id` and `identityVerificationVendor->id` (for now always `2`, Yousign), no order |
 | `VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_COMPLETION` | `VehicleRegistrationDurablePowerOfAttorneyCompletionEvent` | A durable power of attorney is signed. Carries `durablePowerOfAttorney->id`, no order |
 | `VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_ERROR` | `VehicleRegistrationDurablePowerOfAttorneyErrorEvent` | A durable power of attorney failed. Carries `durablePowerOfAttorney->id` and a free-text `message`, no order |
 | _(any unrecognised type)_ | `UnknownWebhookEvent` | Only produced when the pipeline is built with `tolerateUnknownEvents: true`. Carries `rawEventType` and the full `payload` — see below |

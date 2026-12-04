@@ -75,6 +75,7 @@ final class WebhookEventFactory
             WebhookEventType::VehicleRegistrationDocumentSignatureFailed => VehicleRegistrationDocumentSignatureFailedEvent::fromArray($data),
             WebhookEventType::VehicleRegistrationDurablePowerOfAttorneyCompletion => VehicleRegistrationDurablePowerOfAttorneyCompletionEvent::fromArray($data),
             WebhookEventType::VehicleRegistrationDurablePowerOfAttorneyError => VehicleRegistrationDurablePowerOfAttorneyErrorEvent::fromArray($data),
+            WebhookEventType::VehicleRegistrationDurablePowerOfAttorneyDocumentSignatureInitialized => VehicleRegistrationDurablePowerOfAttorneyDocumentSignatureInitializedEvent::fromArray($data),
         };
     }
 }

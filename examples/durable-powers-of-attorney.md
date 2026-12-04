@@ -19,7 +19,7 @@ attorney per order.
 
 | Status | Meaning |
 |--------|---------|
-| `INCOMPLETE` | Created, documents not generated or not signed yet |
+| `INCOMPLETE` | Created, documents not generated or not signed yet. Once the signing URL exists, `VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_DOCUMENT_SIGNATURE_INITIALIZED` brings it as `documentSignatureUrl` |
 | `COMPLETE` | Generated and signed. Announced by `VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_COMPLETION` |
 | `ERROR` | Generation or signature failed. Announced by `VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_ERROR` with a `message` |
 

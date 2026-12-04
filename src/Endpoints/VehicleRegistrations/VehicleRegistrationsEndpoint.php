@@ -157,9 +157,10 @@ final class VehicleRegistrationsEndpoint
      * Create a durable power of attorney (Dauervollmacht). Requires API 2.7.0.
      *
      * The API answers with the new record in status INCOMPLETE and then
-     * generates the documents and has the signer sign them. The outcome arrives
-     * as a VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_COMPLETION or
-     * VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_ERROR webhook event.
+     * generates the documents and has the signer sign them. The signing URL
+     * arrives as a VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_DOCUMENT_SIGNATURE_INITIALIZED
+     * webhook event, the outcome as a VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_COMPLETION
+     * or VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_ERROR webhook event.
      *
      * Not idempotent: sending the same request twice creates two records, so do
      * not retry blindly after a timeout. Check {@see getDurablePowersOfAttorney()}
