@@ -8,6 +8,7 @@ use Dropshipping\Client\ApiClient;
 use Dropshipping\Configuration\DropshippingConfig;
 use Dropshipping\DTO\Address;
 use Dropshipping\DTO\EuroLicensePlateNumberComponents;
+use Dropshipping\DTO\Requests\VehicleRegistrationNaturalPersonVehicleHolder;
 use Dropshipping\DTO\Requests\VehicleRegistrationRequest;
 use Dropshipping\DTO\Requests\VehicleRegistrationVehicleHolder;
 use Dropshipping\DTO\Responses\VehicleRegistrationResponse;
@@ -23,6 +24,7 @@ use Dropshipping\DTO\VehicleRegistrationLicensePlateNumberAssignmentStrategyReta
 use Dropshipping\DTO\VehicleRegistrationPickupByThirdPartyDeliveryConfiguration;
 use Dropshipping\DTO\VehicleRegistrationPreviousLicensePlate;
 use Dropshipping\Enums\Gender;
+use Dropshipping\Enums\IdentityVerificationDocumentType;
 use Dropshipping\Enums\VehicleRegistrationLicensePlateType;
 use Dropshipping\Enums\VehicleRegistrationServiceTypeCode;
 use Dropshipping\Enums\VehicleRegistrationVehicleType;
@@ -34,7 +36,13 @@ use PHPUnit\Framework\TestCase;
 
 final class VehicleRegistrationsIntegrationTest extends TestCase
 {
+    private const IBAN = 'DE89370400440532013000';
+
+    private const BIC = 'COBADEFFXXX';
+
     private static ?ApiClient $client = null;
+
+    private static string $apiVersion = '';
 
     public static function setUpBeforeClass(): void
     {
@@ -48,14 +56,18 @@ final class VehicleRegistrationsIntegrationTest extends TestCase
         }
 
         // Run this test by opting in explicitly with the API version to exercise,
-        // e.g. DROPSHIPPING_API_VERSION=2.5.0. Every case creates real orders.
-        if (!getenv('DROPSHIPPING_API_VERSION')) {
+        // e.g. DROPSHIPPING_API_VERSION=2.7.0. Every case creates real orders.
+        $apiVersion = getenv('DROPSHIPPING_API_VERSION');
+
+        if ($apiVersion === false || $apiVersion === '') {
             static::markTestSkipped(
-                'Vehicle registration test needs an explicit API version — set e.g. DROPSHIPPING_API_VERSION=2.5.0 to run it',
+                'Vehicle registration test needs an explicit API version, set e.g. DROPSHIPPING_API_VERSION=2.7.0 to run it',
             );
         }
 
-        $config = new DropshippingConfig($host, (int) $clientId, $username, $password);
+        self::$apiVersion = $apiVersion;
+
+        $config = new DropshippingConfig($host, (int) $clientId, $username, $password, apiVersion: $apiVersion);
         $psr17 = new Psr17Factory();
 
         self::$client = new ApiClient($config, new Client(), $psr17, $psr17);
@@ -74,6 +86,8 @@ final class VehicleRegistrationsIntegrationTest extends TestCase
      */
     public function test_create_holder_change(): void
     {
+        self::skipBelowHolderChangeRules();
+
         $response = $this->submit(self::holderChangeRequest(withInsuranceAndTaxDetails: false));
 
         self::assertGreaterThan(0, $response->orderId);
@@ -85,6 +99,8 @@ final class VehicleRegistrationsIntegrationTest extends TestCase
      */
     public function test_create_holder_change_with_insurance_and_tax_details(): void
     {
+        self::skipBelowHolderChangeRules();
+
         $response = $this->submit(self::holderChangeRequest(withInsuranceAndTaxDetails: true));
 
         self::assertGreaterThan(0, $response->orderId);
@@ -220,21 +236,12 @@ final class VehicleRegistrationsIntegrationTest extends TestCase
             // The API checks the format of this code beyond its length, without
             // publishing the rule. This value is the one from the spec example.
             vehicleTitleSecurityCode: 'B12345678900',
-            iban: 'DE89370400440532013000',
-            bic: 'COBADEFFXXX',
+            iban: self::taxDetailsOnHolder() ? null : self::IBAN,
+            bic: self::taxDetailsOnHolder() ? null : self::BIC,
             deliveryConfigurations: $deliveryConfigurations,
         );
 
-        return new VehicleRegistrationRequest(
-            email: 'dropshipping-api-end-customer@localhost.test',
-            customization: $customization,
-            vehicleHolder: new VehicleRegistrationVehicleHolder(
-                address: self::holderAddress(),
-                placeOfBirth: 'Icity',
-                birthDate: '1990-01-31',
-            ),
-            externalOrderId: 'dropshipping-api-registration-' . uniqid(),
-        );
+        return self::request($customization, self::IBAN, self::BIC, 'dropshipping-api-registration-');
     }
 
     /**
@@ -250,8 +257,8 @@ final class VehicleRegistrationsIntegrationTest extends TestCase
             electronicInsuranceConfirmationNumber: $withInsuranceAndTaxDetails ? 'EVB1234' : null,
             vehicleIdentificationNumber: 'W0L000051T2123456',
             vehicleTitleSecurityCode: null,
-            iban: $withInsuranceAndTaxDetails ? 'DE89370400440532013000' : null,
-            bic: $withInsuranceAndTaxDetails ? 'COBADEFFXXX' : null,
+            iban: $withInsuranceAndTaxDetails && !self::taxDetailsOnHolder() ? self::IBAN : null,
+            bic: $withInsuranceAndTaxDetails && !self::taxDetailsOnHolder() ? self::BIC : null,
             vehicleRegistrationCertificateSecurityCode: 'VRCS123',
             previousLicensePlate: new VehicleRegistrationPreviousLicensePlate(
                 licensePlateNumberComponents: new EuroLicensePlateNumberComponents('BO', 'EF', '456'),
@@ -259,16 +266,76 @@ final class VehicleRegistrationsIntegrationTest extends TestCase
             ),
         );
 
-        return new VehicleRegistrationRequest(
-            email: 'dropshipping-api-end-customer@localhost.test',
-            customization: $customization,
-            vehicleHolder: new VehicleRegistrationVehicleHolder(
+        return self::request(
+            $customization,
+            $withInsuranceAndTaxDetails ? self::IBAN : null,
+            $withInsuranceAndTaxDetails ? self::BIC : null,
+            'dropshipping-api-holder-change-',
+        );
+    }
+
+    /**
+     * Wrap a customization into a request shaped for the API version under test.
+     *
+     * Up to 2.6.0 the holder has no type and the IBAN sits in the customization,
+     * 2.6.0 alone wants the identity document on the request, and 2.7.0 moved
+     * the identity document and the IBAN onto a typed holder. The customization
+     * already follows {@see taxDetailsOnHolder()}, so the IBAN passed here only
+     * lands on a 2.7.0 holder.
+     */
+    private static function request(
+        VehicleRegistrationCustomization $customization,
+        ?string $iban,
+        ?string $bic,
+        string $externalOrderIdPrefix,
+    ): VehicleRegistrationRequest {
+        $holder = self::taxDetailsOnHolder()
+            ? new VehicleRegistrationNaturalPersonVehicleHolder(
                 address: self::holderAddress(),
                 placeOfBirth: 'Icity',
                 birthDate: '1990-01-31',
-            ),
-            externalOrderId: 'dropshipping-api-holder-change-' . uniqid(),
+                identityVerificationDocumentType: IdentityVerificationDocumentType::GermanId,
+                iban: $iban,
+                bic: $bic,
+            )
+            : new VehicleRegistrationVehicleHolder(
+                address: self::holderAddress(),
+                placeOfBirth: 'Icity',
+                birthDate: '1990-01-31',
+            );
+
+        $identityDocumentOnRequest = version_compare(self::$apiVersion, '2.6.0', '>=') && !self::taxDetailsOnHolder();
+
+        return new VehicleRegistrationRequest(
+            email: 'dropshipping-api-end-customer@localhost.test',
+            customization: $customization,
+            vehicleHolder: $holder,
+            externalOrderId: $externalOrderIdPrefix . uniqid(),
+            identityVerificationDocumentType: $identityDocumentOnRequest ? IdentityVerificationDocumentType::GermanId : null,
         );
+    }
+
+    /**
+     * 2.7.0 moved the IBAN, the BIC and the identity document onto the holder.
+     */
+    private static function taxDetailsOnHolder(): bool
+    {
+        return version_compare(self::$apiVersion, '2.7.0', '>=');
+    }
+
+    /**
+     * Up to 2.4.0 every service type code needs the ZB II security code, eVB,
+     * IBAN and BIC. HA forbids the ZB II security code from 2.5.0 on, and the
+     * SDK only knows that rule, so a Halteränderung cannot be built for 2.4.0.
+     */
+    private static function skipBelowHolderChangeRules(): void
+    {
+        if (version_compare(self::$apiVersion, '2.5.0', '<')) {
+            self::markTestSkipped(sprintf(
+                'Halteränderung needs API 2.5.0 or later, running against %s',
+                self::$apiVersion,
+            ));
+        }
     }
 
     private static function holderAddress(): Address

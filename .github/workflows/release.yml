@@ -57,15 +57,26 @@ jobs:
                   echo "Version in composer.json: $VERSION"
                   echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-            - name: Get Latest Tag
+            # Published tags are immutable on Packagist and need not be ancestors
+            # of main, so look the version's tag up by name instead of describing HEAD.
+            - name: Check Whether Tag Exists
               id: get_tag
+              env:
+                  VERSION: ${{ steps.get_version.outputs.version }}
               run: |
-                  LATEST_TAG=$(git describe --tags --abbrev=0 2>/dev/null || echo "v0.0.0")
-                  echo "Latest Git tag: $LATEST_TAG"
-                  echo "tag=$LATEST_TAG" >> $GITHUB_OUTPUT
+                  # Exit code 2 means no matching ref; anything else but 0 is a real error.
+                  set +e
+                  git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null
+                  STATUS=$?
+                  set -e
+                  case $STATUS in
+                    0) echo "Tag v$VERSION already exists."; echo "exists=true" >> $GITHUB_OUTPUT ;;
+                    2) echo "Tag v$VERSION does not exist yet."; echo "exists=false" >> $GITHUB_OUTPUT ;;
+                    *) echo "Could not look up tag v$VERSION (exit $STATUS)."; exit 1 ;;
+                  esac
 
             - name: Create Release if Version Changed
-              if: steps.get_version.outputs.version != '' && steps.get_tag.outputs.tag != format('v{0}', steps.get_version.outputs.version)
+              if: steps.get_version.outputs.version != '' && steps.get_tag.outputs.exists == 'false'
               env:
                   GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
               run: |
@@ -84,5 +95,5 @@ jobs:
                   echo "Release v$VERSION created successfully."
 
             - name: No Version Change
-              if: steps.get_version.outputs.version == '' || steps.get_tag.outputs.tag == format('v{0}', steps.get_version.outputs.version)
+              if: steps.get_version.outputs.version == '' || steps.get_tag.outputs.exists != 'false'
               run: echo "No new version detected. Skipping release."
