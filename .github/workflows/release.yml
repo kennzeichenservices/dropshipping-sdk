@@ -57,43 +57,55 @@ jobs:
                   echo "Version in composer.json: $VERSION"
                   echo "version=$VERSION" >> $GITHUB_OUTPUT
 
-            # Published tags are immutable on Packagist and need not be ancestors
-            # of main, so look the version's tag up by name instead of describing HEAD.
-            - name: Check Whether Tag Exists
-              id: get_tag
+            # A release can be missing even when its tag exists, since tags are
+            # usually pushed together with the release commit. So check for the
+            # release itself, and attach a missing one to the tag if there is one.
+            # Published tags are immutable on Packagist and are never moved here.
+            - name: Check Release and Tag
+              id: check
               env:
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
                   VERSION: ${{ steps.get_version.outputs.version }}
               run: |
+                  RELEASE_STATUS=$(gh api -i "repos/${{ github.repository }}/releases/tags/v$VERSION" 2>/dev/null | head -1 | awk '{print $2}' || true)
+                  case $RELEASE_STATUS in
+                    200) echo "Release v$VERSION already exists."; echo "release_exists=true" >> $GITHUB_OUTPUT ;;
+                    404) echo "Release v$VERSION does not exist yet."; echo "release_exists=false" >> $GITHUB_OUTPUT ;;
+                    *) echo "Could not look up release v$VERSION (HTTP status '$RELEASE_STATUS')."; exit 1 ;;
+                  esac
+
                   # Exit code 2 means no matching ref; anything else but 0 is a real error.
                   set +e
                   git ls-remote --exit-code --tags origin "refs/tags/v$VERSION" >/dev/null
-                  STATUS=$?
+                  TAG_STATUS=$?
                   set -e
-                  case $STATUS in
-                    0) echo "Tag v$VERSION already exists."; echo "exists=true" >> $GITHUB_OUTPUT ;;
-                    2) echo "Tag v$VERSION does not exist yet."; echo "exists=false" >> $GITHUB_OUTPUT ;;
-                    *) echo "Could not look up tag v$VERSION (exit $STATUS)."; exit 1 ;;
+                  case $TAG_STATUS in
+                    0) echo "Tag v$VERSION exists."; echo "tag_exists=true" >> $GITHUB_OUTPUT ;;
+                    2) echo "Tag v$VERSION does not exist yet."; echo "tag_exists=false" >> $GITHUB_OUTPUT ;;
+                    *) echo "Could not look up tag v$VERSION (exit $TAG_STATUS)."; exit 1 ;;
                   esac
 
-            - name: Create Release if Version Changed
-              if: steps.get_version.outputs.version != '' && steps.get_tag.outputs.exists == 'false'
+            - name: Create Release
+              if: steps.get_version.outputs.version != '' && steps.check.outputs.release_exists == 'false'
               env:
-                  GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+                  VERSION: ${{ steps.get_version.outputs.version }}
+                  TAG_EXISTS: ${{ steps.check.outputs.tag_exists }}
               run: |
-                  VERSION=${{ steps.get_version.outputs.version }}
-                  echo "New version detected: $VERSION. Creating release..."
-
-                  # Extract changelog for the new version
-                  CHANGELOG_ENTRY=$(awk "/## \\[$VERSION\\]/{f=1;next} /## \\[/ && f{f=0} f" CHANGELOG.md 2>/dev/null || echo "")
-
-                  if [ -z "$CHANGELOG_ENTRY" ]; then
-                    CHANGELOG_ENTRY="Release v$VERSION"
+                  # Notes are the CHANGELOG section of this version, matched literally.
+                  awk -v h="## [$VERSION]" 'index($0, h) == 1 {f=1; next} /^## \[/ && f {exit} f' CHANGELOG.md > release-notes.md 2>/dev/null || true
+                  if ! grep -q '[^[:space:]]' release-notes.md; then
+                    echo "Release v$VERSION" > release-notes.md
                   fi
 
-                  gh release create "v$VERSION" --target "${{ github.sha }}" --notes "$CHANGELOG_ENTRY" --title "Version $VERSION"
+                  if [ "$TAG_EXISTS" = "true" ]; then
+                    echo "Creating release v$VERSION for the existing tag."
+                    gh release create "v$VERSION" --verify-tag --notes-file release-notes.md --title "Version $VERSION"
+                  else
+                    echo "Creating release v$VERSION and its tag at ${{ github.sha }}."
+                    gh release create "v$VERSION" --target "${{ github.sha }}" --notes-file release-notes.md --title "Version $VERSION"
+                  fi
 
-                  echo "Release v$VERSION created successfully."
-
-            - name: No Version Change
-              if: steps.get_version.outputs.version == '' || steps.get_tag.outputs.exists != 'false'
-              run: echo "No new version detected. Skipping release."
+            - name: No New Release
+              if: steps.get_version.outputs.version == '' || steps.check.outputs.release_exists == 'true'
+              run: echo "Release for the current version already exists. Skipping release."
