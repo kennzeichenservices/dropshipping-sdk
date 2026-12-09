@@ -47,8 +47,17 @@ fi
 
 echo "Preparing release $TAG..."
 
-# Generate / update CHANGELOG.md
-git-cliff --tag "$TAG" -o CHANGELOG.md
+# Prepend the new section to CHANGELOG.md. The tags up to v2.7.5 are not
+# ancestors of main since its history was rewritten, so git-cliff cannot find
+# the previous release by tag and would put every commit into the new section.
+# Take the range from the last release commit on main instead.
+PREVIOUS_RELEASE=$(git log -1 --format=%H --grep='^chore: release v')
+
+if [ -n "$PREVIOUS_RELEASE" ]; then
+    git-cliff "${PREVIOUS_RELEASE}..HEAD" --tag "$TAG" --prepend CHANGELOG.md
+else
+    git-cliff --tag "$TAG" -o CHANGELOG.md
+fi
 
 # Stage composer.json and CHANGELOG.md
 git add composer.json CHANGELOG.md
