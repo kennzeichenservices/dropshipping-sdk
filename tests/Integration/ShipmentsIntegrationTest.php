@@ -53,7 +53,9 @@ final class ShipmentsIntegrationTest extends TestCase
             countryCode: 'DE',
         );
 
-        $components = new EuroLicensePlateNumberComponents('B', 'AB', '123');
+        // The API turns down a second pending order for the same plate within 24 hours,
+        // so a fixed plate fails every run after the first one of the day.
+        $components = new EuroLicensePlateNumberComponents('B', 'AB', (string) random_int(1000, 9999));
         $customization = new LicensePlateReservationCustomization(
             registrationOfficeServiceId: 602,
             licensePlateType: LicensePlateType::Regular,
