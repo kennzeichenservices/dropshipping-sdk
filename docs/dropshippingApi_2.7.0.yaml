@@ -940,6 +940,7 @@ paths:
                   "durablePowersOfAttorney" : [
                     {
                       "active" : true,
+                      "alternativeSigner": null,
                       "company" : {
                         "cityName" : "City X",
                         "houseNumber" : "12A",
@@ -966,8 +967,8 @@ paths:
                       "id" : "11111111-1111-1111-1111-111111111111",
                       "signer" : {
                         "email" : "signer@localhost.test",
-                        "firstName" : "Company Name",
-                        "lastName" : "Company Number",
+                        "firstName" : "Signer-First",
+                        "lastName" : "Signer-Last",
                         "gender": "MALE"
                       },
                       "status" : "INCOMPLETE"
@@ -981,7 +982,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/Error"
     post:
-      summary: Create a durable power of attorney
+      summary: Create a durable power of attorney. Results are communicated via webhook events.
       operationId: VehicleRegistrationDurablePowerOfAttorneyCreation
       requestBody:
         required: true
@@ -991,6 +992,7 @@ paths:
               $ref: "#/components/schemas/VehicleRegistrationDurablePowerOfAttorneyCreationRequest"
             example:
               {
+                "alternativeSigner": null,
                 "company": {
                   "name": "Company X",
                   "number": "HRB 123456",
@@ -1006,8 +1008,8 @@ paths:
                   }
                 },
                 "signer": {
-                  "firstName": "Company Name",
-                  "lastName": "Company Number",
+                  "firstName": "Signer-First",
+                  "lastName": "Signer-Last",
                   "gender": "MALE",
                   "email": "signer@localhost.test"
                 }
@@ -1022,6 +1024,7 @@ paths:
               example:
                 {
                   "active": true,
+                  "alternativeSigner" : null,
                   "company": {
                     "cityName": "City X",
                     "houseNumber": "12A",
@@ -1048,8 +1051,8 @@ paths:
                   "id": "11111111-1111-1111-1111-111111111111",
                   "signer": {
                     "email": "signer@localhost.test",
-                    "firstName": "Company Name",
-                    "lastName": "Company Number",
+                    "firstName": "Signer-First",
+                    "lastName": "Signer-Last",
                     "gender": "MALE"
                   },
                   "status": "INCOMPLETE"
@@ -1080,6 +1083,7 @@ paths:
               example:
                 {
                   "active": true,
+                  "alternativeSigner" : null,
                   "company": {
                     "cityName": "City X",
                     "houseNumber": "12A",
@@ -1106,8 +1110,8 @@ paths:
                   "id": "11111111-1111-1111-1111-111111111111",
                   "signer": {
                     "email": "signer@localhost.test",
-                    "firstName": "Company Name",
-                    "lastName": "Company Number",
+                    "firstName": "Signer-First",
+                    "lastName": "Signer-Last",
                     "gender": "MALE"
                   },
                   "status": "INCOMPLETE"
@@ -1948,6 +1952,26 @@ components:
           type: string
           minLength: 1
           maxLength: 255
+    VehicleRegistrationAlternativeSigner:
+      type: object
+      required:
+        - firstName
+        - lastName
+        - email
+      properties:
+        firstName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        lastName:
+          type: string
+          minLength: 1
+          maxLength: 100
+        email:
+          type: string
+          minLength: 3
+          maxLength: 100
+          format: email
     VehicleRegistrationLicensePlateNumberAssignmentStrategyType:
       type: string
       enum:
@@ -2272,7 +2296,9 @@ components:
 
     IdentityVerificationDocumentType:
       type: string
-      description: Customer document selection, independent of the verification vendor.
+      description: >-
+        Customer document selection, independent of the verification vendor.
+        In a vehicle registration request only required for a NATURAL_PERSON vehicle holder.
       enum:
         - GERMAN_ID
         - RESIDENCE_PERMIT
@@ -2377,9 +2403,11 @@ components:
           maxLength: 100
         taxData:
           $ref: '#/components/schemas/VehicleRegistrationDurablePowerOfAttorneyCompanyTaxData'
+      description: The grantor of the durable power of attorney
 
     VehicleRegistrationDurablePowerOfAttorneySigner:
       type: object
+      nullable: true
       required:
         - firstName
         - lastName
@@ -2399,7 +2427,7 @@ components:
         email:
           type: string
           minLength: 3
-          maxLength: 255
+          maxLength: 100
           format: email
 
     VehicleRegistrationDurablePowerOfAttorneyCreationRequest:
@@ -2410,7 +2438,7 @@ components:
         expirationDate:
           description: >-
             Date on which the power of attorney expires, in ISO8601 format.
-            Max value is today in 1 year.
+            Max value is tomorrow in 1 year.
             The max value is set automatically if the value is omitted or null.
           type: string
           format: date
@@ -2457,6 +2485,8 @@ components:
           $ref: '#/components/schemas/VehicleRegistrationDurablePowerOfAttorneySigner'
         deliveryConfigurations:
           $ref: '#/components/schemas/VehicleRegistrationDeliveryConfigurations'
+        alternativeSigner:
+          $ref: '#/components/schemas/VehicleRegistrationAlternativeSigner'
 
     VehicleRegistrationDurablePowerOfAttorneyStatus:
       type: string
@@ -2675,6 +2705,8 @@ components:
             Must be omitted or null if customsMajorCustomerId is set.
         address:
           $ref: "#/components/schemas/Address"
+        alternativeSigner:
+          $ref: '#/components/schemas/VehicleRegistrationAlternativeSigner'
 
     VehicleRegistrationRequestLegalPersonVehicleHolder:
       type: object

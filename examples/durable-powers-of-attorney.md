@@ -46,7 +46,11 @@ characters of `A-Z` and `0-9`), only the API knows which codes exist. When readi
 ## Signer
 
 The signer's `gender` is required. When reading, `signer->gender` is `null` for a record that was
-stored without one.
+stored without one, and `signer` itself may be `null` since the spec marks it nullable.
+
+An `alternativeSigner` (first name, last name, email) signs in place of the signer. The API only takes
+it when `vehicleRegistrationAlternativeSignerAllowed` is switched on for the client in the admin GUI
+(off by default) and answers `400` otherwise.
 
 ## Delivery configurations
 
@@ -56,7 +60,7 @@ configurations of a registration ordered under the power of attorney.
 
 ## Expiration date
 
-At most one year from today, `YYYY-MM-DD`. Leave it `null` and the API sets exactly that maximum.
+At most one year from tomorrow, `YYYY-MM-DD`. Leave it `null` and the API sets exactly that maximum.
 The SDK checks the format only, the upper bound is left to the API because it depends on the
 server's clock.
 

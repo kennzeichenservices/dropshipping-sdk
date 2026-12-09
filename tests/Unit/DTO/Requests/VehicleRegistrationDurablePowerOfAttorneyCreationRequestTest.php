@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace Dropshipping\Tests\Unit\DTO\Requests;
 
 use Dropshipping\DS;
+use Dropshipping\DTO\Requests\VehicleRegistrationAlternativeSigner;
 use Dropshipping\DTO\Requests\VehicleRegistrationDurablePowerOfAttorneyCompany;
 use Dropshipping\DTO\Requests\VehicleRegistrationDurablePowerOfAttorneyCreationRequest;
 use Dropshipping\DTO\Requests\VehicleRegistrationDurablePowerOfAttorneyCustomsMajorCustomerTaxData;
@@ -300,7 +301,74 @@ final class VehicleRegistrationDurablePowerOfAttorneyCreationRequestTest extends
         yield 'no email' => ['Erika', 'Musterfrau', 'erika', 'signer.email'];
         yield 'email with header injection' => ['Erika', 'Musterfrau', "erika@example.com\r\nBcc: x@example.com", 'signer.email'];
         yield 'email too short' => ['Erika', 'Musterfrau', 'ab', 'signer.email'];
-        yield 'email over 255' => ['Erika', 'Musterfrau', str_repeat('a', 251) . '@x.de', 'signer.email'];
+        yield 'email over 100' => ['Erika', 'Musterfrau', str_repeat('a', 60) . '@' . str_repeat('b', 37) . '.de', 'signer.email'];
+    }
+
+    public function test_signer_accepts_an_email_of_100_characters(): void
+    {
+        $email = str_repeat('a', 60) . '@' . str_repeat('b', 36) . '.de';
+
+        self::assertSame($email, (new VehicleRegistrationDurablePowerOfAttorneySigner('Erika', 'Musterfrau', Gender::Female, $email))->email);
+    }
+
+    public function test_alternative_signer_is_sent_when_given(): void
+    {
+        $request = new VehicleRegistrationDurablePowerOfAttorneyCreationRequest(
+            company: self::company(new VehicleRegistrationDurablePowerOfAttorneyCustomsMajorCustomerTaxData('123A4567')),
+            signer: self::signer(),
+            alternativeSigner: new VehicleRegistrationAlternativeSigner('Max', 'Muster', 'max@example.com'),
+        );
+
+        self::assertSame(
+            ['firstName' => 'Max', 'lastName' => 'Muster', 'email' => 'max@example.com'],
+            $request->toArray()['alternativeSigner'],
+        );
+    }
+
+    public function test_alternative_signer_accepts_an_email_of_100_characters(): void
+    {
+        $email = str_repeat('a', 60) . '@' . str_repeat('b', 36) . '.de';
+
+        self::assertSame($email, (new VehicleRegistrationAlternativeSigner('Max', 'Muster', $email))->email);
+    }
+
+    public function test_ds_passes_the_alternative_signer_on(): void
+    {
+        $request = DS::durablePowerOfAttorney(
+            company: self::company(new VehicleRegistrationDurablePowerOfAttorneyCustomsMajorCustomerTaxData('123A4567')),
+            signerFirstName: 'Erika',
+            signerLastName: 'Musterfrau',
+            signerGender: Gender::Female,
+            signerEmail: 'erika@example.com',
+            alternativeSigner: DS::alternativeSigner('Max', 'Muster', 'max@example.com'),
+        );
+
+        self::assertSame('max@example.com', $request->toArray()['alternativeSigner']['email']);
+        self::assertSame('erika@example.com', $request->toArray()['signer']['email']);
+    }
+
+    #[DataProvider('invalidAlternativeSigners')]
+    public function test_alternative_signer_rejects_values_outside_the_spec(string $firstName, string $lastName, string $email, string $field): void
+    {
+        $this->expectException(DropshippingException::class);
+        $this->expectExceptionMessage(sprintf('"%s"', $field));
+
+        new VehicleRegistrationAlternativeSigner($firstName, $lastName, $email);
+    }
+
+    /**
+     * @return iterable<string, array{string, string, string, string}>
+     */
+    public static function invalidAlternativeSigners(): iterable
+    {
+        yield 'empty first name' => ['', 'Muster', 'max@example.com', 'alternativeSigner.firstName'];
+        yield 'first name over 100' => [str_repeat('a', 101), 'Muster', 'max@example.com', 'alternativeSigner.firstName'];
+        yield 'empty last name' => ['Max', '', 'max@example.com', 'alternativeSigner.lastName'];
+        yield 'last name over 100' => ['Max', str_repeat('ä', 101), 'max@example.com', 'alternativeSigner.lastName'];
+        yield 'no email' => ['Max', 'Muster', 'max', 'alternativeSigner.email'];
+        yield 'email too short' => ['Max', 'Muster', 'ab', 'alternativeSigner.email'];
+        yield 'email over 100' => ['Max', 'Muster', str_repeat('a', 60) . '@' . str_repeat('b', 37) . '.de', 'alternativeSigner.email'];
+        yield 'email with header injection' => ['Max', 'Muster', "max@example.com\r\nBcc: x@example.com", 'alternativeSigner.email'];
     }
 
     #[DataProvider('invalidSepaTaxData')]

@@ -309,6 +309,13 @@ return [
         'status' => 'REVOKED',
         'company' => ['taxData' => ['type' => 'SOMETHING_NEW']] + $durablePowerOfAttorney['company'],
     ] + $durablePowerOfAttorney],
+    ['durablePowerOfAttorney/with-alternative-signer', 'Dropshipping\DTO\Responses\VehicleRegistrationDurablePowerOfAttorney', [
+        'alternativeSigner' => ['firstName' => 'Max', 'lastName' => 'Muster', 'email' => 'max@localhost.test'],
+    ] + $durablePowerOfAttorney],
+    ['durablePowerOfAttorney/null-signer', 'Dropshipping\DTO\Responses\VehicleRegistrationDurablePowerOfAttorney', [
+        'signer' => null,
+        'alternativeSigner' => ['firstName' => 'Max', 'lastName' => 'Muster', 'email' => 'max@localhost.test'],
+    ] + $durablePowerOfAttorney],
     ['durablePowersOfAttorney/list', 'Dropshipping\DTO\Responses\VehicleRegistrationDurablePowersOfAttorneyResponse', [
         'durablePowersOfAttorney' => [$durablePowerOfAttorney],
     ]],

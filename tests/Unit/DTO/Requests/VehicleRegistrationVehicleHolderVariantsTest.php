@@ -6,6 +6,7 @@ namespace Dropshipping\Tests\Unit\DTO\Requests;
 
 use Dropshipping\DS;
 use Dropshipping\DTO\Address;
+use Dropshipping\DTO\Requests\VehicleRegistrationAlternativeSigner;
 use Dropshipping\DTO\Requests\VehicleRegistrationLegalPersonDurablePowerOfAttorneyReferencePersonData;
 use Dropshipping\DTO\Requests\VehicleRegistrationLegalPersonProvidedPersonData;
 use Dropshipping\DTO\Requests\VehicleRegistrationLegalPersonVehicleHolder;
@@ -164,6 +165,33 @@ final class VehicleRegistrationVehicleHolderVariantsTest extends TestCase
                 'address' => $this->address()->toArray(),
             ],
         ], $holder->toArray());
+    }
+
+    public function test_the_provided_person_data_sends_the_alternative_signer_when_given(): void
+    {
+        $holder = $this->legalPerson(alternativeSigner: new VehicleRegistrationAlternativeSigner('Max', 'Muster', 'max@example.com'));
+
+        self::assertSame(
+            ['firstName' => 'Max', 'lastName' => 'Muster', 'email' => 'max@example.com'],
+            $holder->toArray()['personData']['alternativeSigner'],
+        );
+    }
+
+    public function test_the_legal_person_factory_passes_the_alternative_signer_on(): void
+    {
+        $alternativeSigner = DS::alternativeSigner('Max', 'Muster', 'max@example.com');
+
+        self::assertSame(
+            $this->legalPerson(alternativeSigner: $alternativeSigner)->toArray(),
+            DS::registrationLegalPersonVehicleHolder(
+                address: $this->address(),
+                name: 'Autohaus Muster GmbH',
+                industryCode: 'G01',
+                companyNumber: 'HRB 123456',
+                iban: 'DE89370400440532013000',
+                alternativeSigner: $alternativeSigner,
+            )->toArray(),
+        );
     }
 
     public function test_the_provided_person_data_carries_the_customs_id_instead_of_an_iban(): void
@@ -460,6 +488,7 @@ final class VehicleRegistrationVehicleHolderVariantsTest extends TestCase
         ?string $customsMajorCustomerId = null,
         ?string $iban = 'DE89370400440532013000',
         ?string $bic = null,
+        ?VehicleRegistrationAlternativeSigner $alternativeSigner = null,
     ): VehicleRegistrationLegalPersonVehicleHolder {
         return new VehicleRegistrationLegalPersonVehicleHolder(
             personData: new VehicleRegistrationLegalPersonProvidedPersonData(
@@ -470,6 +499,7 @@ final class VehicleRegistrationVehicleHolderVariantsTest extends TestCase
                 customsMajorCustomerId: $customsMajorCustomerId,
                 iban: $iban,
                 bic: $bic,
+                alternativeSigner: $alternativeSigner,
             ),
         );
     }

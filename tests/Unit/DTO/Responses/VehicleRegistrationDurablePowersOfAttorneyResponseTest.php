@@ -37,8 +37,9 @@ final class VehicleRegistrationDurablePowersOfAttorneyResponseTest extends TestC
         self::assertSame('DE0123456789000', $record->company->taxData->iban);
         self::assertSame('BYLADEM1001', $record->company->taxData->bic);
         self::assertNull($record->company->taxData->customsMajorCustomerId);
-        self::assertSame('signer@localhost.test', $record->signer->email);
+        self::assertSame('signer@localhost.test', $record->signer?->email);
         self::assertSame(Gender::Male, $record->signer->gender);
+        self::assertNull($record->alternativeSigner);
         self::assertSame(
             VehicleRegistrationDeliveryConfigurationDeliveryOption::DeliveryToOwner,
             $record->deliveryConfigurations?->vehicleRegistrationCertificate?->deliveryOption,
@@ -306,13 +307,43 @@ final class VehicleRegistrationDurablePowersOfAttorneyResponseTest extends TestC
         yield 'missing active' => [$without('active'), 'active'];
         yield 'missing expirationDate' => [$without('expirationDate'), 'expirationDate'];
         yield 'missing company' => [$without('company'), 'company'];
-        yield 'missing signer' => [$without('signer'), 'signer'];
+        yield 'signer as string' => [['signer' => 'Erika'] + self::record(), 'signer'];
         yield 'missing taxData' => [$without('company', 'taxData'), 'taxData'];
         yield 'missing signer email' => [$without('signer', 'email'), 'email'];
         yield 'active as string' => [['active' => 'true'] + self::record(), 'active'];
         yield 'id as int' => [['id' => 1] + self::record(), 'id'];
         yield 'delivery configurations as string' => [['deliveryConfigurations' => 'x'] + self::record(), 'deliveryConfigurations'];
         yield 'company as string' => [['company' => 'Company X'] + self::record(), 'company'];
+        yield 'alternative signer as string' => [['alternativeSigner' => 'x'] + self::record(), 'alternativeSigner'];
+        yield 'alternative signer without email' => [
+            ['alternativeSigner' => ['firstName' => 'Max', 'lastName' => 'Muster']] + self::record(),
+            'email',
+        ];
+    }
+
+    public function test_fromArray_reads_the_alternative_signer(): void
+    {
+        $record = VehicleRegistrationDurablePowerOfAttorney::fromArray([
+            'alternativeSigner' => ['firstName' => 'Max', 'lastName' => 'Muster', 'email' => 'max@localhost.test'],
+        ] + self::record());
+
+        self::assertSame('Max', $record->alternativeSigner?->firstName);
+        self::assertSame('Muster', $record->alternativeSigner->lastName);
+        self::assertSame('max@localhost.test', $record->alternativeSigner->email);
+        self::assertSame('signer@localhost.test', $record->signer?->email);
+    }
+
+    public function test_fromArray_reads_null_or_missing_signers_as_null(): void
+    {
+        $data = self::record();
+        unset($data['signer']);
+
+        foreach ([$data, ['signer' => null, 'alternativeSigner' => null] + self::record()] as $payload) {
+            $record = VehicleRegistrationDurablePowerOfAttorney::fromArray($payload);
+
+            self::assertNull($record->signer);
+            self::assertNull($record->alternativeSigner);
+        }
     }
 
     public function test_listing_reports_a_missing_or_malformed_list(): void
@@ -418,7 +449,8 @@ final class VehicleRegistrationDurablePowersOfAttorneyResponseTest extends TestC
             ],
             'expirationDate' => '2000-10-31',
             'id' => '11111111-1111-1111-1111-111111111111',
-            'signer' => ['email' => 'signer@localhost.test', 'firstName' => 'Company Name', 'lastName' => 'Company Number', 'gender' => 'MALE'],
+            'signer' => ['email' => 'signer@localhost.test', 'firstName' => 'Signer-First', 'lastName' => 'Signer-Last', 'gender' => 'MALE'],
+            'alternativeSigner' => null,
             'deliveryConfigurations' => [
                 'vehicleRegistrationCertificate' => ['deliveryOption' => 'DELIVERY_TO_OWNER'],
                 'vehicleTitle' => ['deliveryOption' => 'DELIVERY_TO_OWNER'],

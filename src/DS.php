@@ -21,6 +21,7 @@ use Dropshipping\DTO\Requests\OrderCreationRequest;
 use Dropshipping\DTO\Requests\ReshippedOrderRequest;
 use Dropshipping\DTO\Requests\VehicleDeregistrationRequest;
 use Dropshipping\DTO\Requests\VehicleDeregistrationVehicleHolder;
+use Dropshipping\DTO\Requests\VehicleRegistrationAlternativeSigner;
 use Dropshipping\DTO\Requests\VehicleRegistrationDurablePowerOfAttorneyCompany;
 use Dropshipping\DTO\Requests\VehicleRegistrationDurablePowerOfAttorneyCompanyTaxDataInterface;
 use Dropshipping\DTO\Requests\VehicleRegistrationDurablePowerOfAttorneyCreationRequest;
@@ -809,6 +810,9 @@ final class DS
      * an IBAN from Monaco, San Marino or Switzerland, $bic, or through the
      * customs administration with $customsMajorCustomerId. Exactly one of $iban
      * and $customsMajorCustomerId is required.
+     *
+     * $alternativeSigner names someone who signs in place of the legal
+     * representative, see {@see self::alternativeSigner()}.
      */
     public static function registrationLegalPersonVehicleHolder(
         Address $address,
@@ -818,6 +822,7 @@ final class DS
         ?string $customsMajorCustomerId = null,
         ?string $iban = null,
         ?string $bic = null,
+        ?VehicleRegistrationAlternativeSigner $alternativeSigner = null,
     ): VehicleRegistrationLegalPersonVehicleHolder {
         return new VehicleRegistrationLegalPersonVehicleHolder(
             personData: new VehicleRegistrationLegalPersonProvidedPersonData(
@@ -828,6 +833,7 @@ final class DS
                 customsMajorCustomerId: $customsMajorCustomerId,
                 iban: $iban,
                 bic: $bic,
+                alternativeSigner: $alternativeSigner,
             ),
         );
     }
@@ -937,12 +943,31 @@ final class DS
     }
 
     /**
+     * A person who signs for a company in place of its legal representative,
+     * on a durable power of attorney or a legal person vehicle holder. Requires
+     * API 2.7.0 and `vehicleRegistrationAlternativeSignerAllowed` switched on
+     * for the client in the admin GUI, otherwise the API answers 400.
+     */
+    public static function alternativeSigner(
+        string $firstName,
+        string $lastName,
+        string $email,
+    ): VehicleRegistrationAlternativeSigner {
+        return new VehicleRegistrationAlternativeSigner(
+            firstName: $firstName,
+            lastName: $lastName,
+            email: $email,
+        );
+    }
+
+    /**
      * Create a durable power of attorney request. Requires API 2.7.0.
      *
      * The signer gets the signing invitation by email. $expirationDate
-     * (YYYY-MM-DD) may be at most one year from today; null lets the API set
+     * (YYYY-MM-DD) may be at most one year from tomorrow; null lets the API set
      * exactly that. $deliveryConfigurations says where the registration documents
-     * go; null has both delivered to the vehicle holder.
+     * go; null has both delivered to the vehicle holder. $alternativeSigner names
+     * someone who signs in place of the signer, see {@see self::alternativeSigner()}.
      */
     public static function durablePowerOfAttorney(
         VehicleRegistrationDurablePowerOfAttorneyCompany $company,
@@ -952,6 +977,7 @@ final class DS
         string $signerEmail,
         ?string $expirationDate = null,
         ?VehicleRegistrationDeliveryConfigurations $deliveryConfigurations = null,
+        ?VehicleRegistrationAlternativeSigner $alternativeSigner = null,
     ): VehicleRegistrationDurablePowerOfAttorneyCreationRequest {
         return new VehicleRegistrationDurablePowerOfAttorneyCreationRequest(
             company: $company,
@@ -963,6 +989,7 @@ final class DS
             ),
             expirationDate: $expirationDate,
             deliveryConfigurations: $deliveryConfigurations,
+            alternativeSigner: $alternativeSigner,
         );
     }
 }

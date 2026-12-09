@@ -666,6 +666,26 @@ vehicleHolder: DS::registrationLegalPersonVehicleHolder(
 ),
 ```
 
+**Alternative signer.** Someone other than the company's legal representative can sign. Pass them
+as `alternativeSigner`; first name, last name and email are all the API takes (1 to 100 characters
+each, email at least 3):
+
+```php
+vehicleHolder: DS::registrationLegalPersonVehicleHolder(
+    address: $address,
+    name: 'Autohaus Muster GmbH',
+    industryCode: 'G01',
+    companyNumber: 'HRB 123456',
+    iban: 'DE89370400440532013000',
+    alternativeSigner: DS::alternativeSigner('Max', 'Mustermann', 'max.mustermann@autohaus-muster.de'),
+),
+```
+
+The API only accepts it when `vehicleRegistrationAlternativeSignerAllowed` is switched on for your
+dropshipping client in the admin GUI (off by default) and answers `400` otherwise. The SDK can't
+see that setting, so ask for it before sending one. The same works on a
+[durable power of attorney](#managing-durable-powers-of-attorney).
+
 **Ordering under a durable power of attorney.** Instead of sending the company's data, the holder
 can name a [durable power of attorney](#managing-durable-powers-of-attorney). The API takes name,
 address, industry and tax details from there, so the ID is all the request carries:
@@ -803,8 +823,9 @@ $created = $client->vehicleRegistrations->createDurablePowerOfAttorney(DS::durab
     signerLastName: 'Musterfrau',
     signerGender: Gender::Female,
     signerEmail: 'erika.musterfrau@example.com',
-    expirationDate: null, // the API sets the maximum, one year from today
+    expirationDate: null, // the API sets the maximum, one year from tomorrow
     deliveryConfigurations: null, // both registration documents go to the vehicle holder
+    alternativeSigner: null, // or DS::alternativeSigner('Max', 'Mustermann', 'max@example.com')
 ));
 
 $created->status;   // INCOMPLETE until VEHICLE_REGISTRATION_DURABLE_POWER_OF_ATTORNEY_COMPLETION arrives
@@ -819,6 +840,12 @@ $one = $client->vehicleRegistrations->getDurablePowerOfAttorney($created->id);
 [the industry listing](#fetching-the-vehicle-holder-industries). The SDK checks the shape (three
 characters of `A-Z` and `0-9`), the API checks existence. When reading, `company->industryCode` is
 `null` for a record that was stored without one, and so is `signer->gender`.
+
+`alternativeSigner` names someone who signs in place of the signer. It needs
+`vehicleRegistrationAlternativeSignerAllowed` on your client, see
+[alternative signer](#submitting-a-vehicle-registration). When reading, `alternativeSigner` is
+`null` where there is none. `signer` can be `null` too since the spec marks it nullable, so check
+it before reading `signer->email`.
 
 `deliveryConfigurations` takes the same `DS::registrationDeliveryConfigurations(...)` as a
 registration. The spec does not say which one wins where both are given.

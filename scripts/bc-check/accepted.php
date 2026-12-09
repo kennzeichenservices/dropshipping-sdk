@@ -19,29 +19,23 @@ declare(strict_types=1);
  */
 
 return [
-    'reservationApproval/with-duration' =>
-        'Unreleased — webhooks 3.3.0 added reservationDurationDays to the reservation approval '
-        . 'event, so the DTO gained the property. The baseline DTO drops the field on the floor, so '
-        . 'a difference here is the point of the entry.',
+    'durablePowerOfAttorney/with-alternative-signer' =>
+        'Unreleased: API 2.7.0 added an optional alternativeSigner to a durable power of attorney, '
+        . 'so the DTO gained the property. The baseline DTO drops the field on the floor, so a '
+        . 'difference here is the point of the entry.',
 
-    'reservationApproval/full' =>
-        'Unreleased — same addition, seen from a payload that predates the field: the new property '
-        . 'reads null instead of being absent. Every field the old DTO carried is unchanged.',
-
-    'reservationApproval/no-pin' =>
-        'Unreleased — same as above. All three entries can go once the compared-against tag '
-        . 'carries the field.',
-
-    'durablePowerOfAttorney/with-gender-and-delivery' =>
-        'Unreleased: the API 2.7.0 spec added gender to the signer and deliveryConfigurations to a '
-        . 'durable power of attorney, so the DTOs gained the properties. The baseline DTOs drop the '
-        . 'fields on the floor, so a difference here is the point of the entry.',
+    'durablePowerOfAttorney/null-signer' =>
+        'Unreleased: the spec made signer nullable. The baseline throws on a null signer, which '
+        . 'took the whole listing down; the DTO now reads it as null.',
 
     'durablePowerOfAttorney/spec-example' =>
-        'Unreleased: same addition, seen from a payload that predates the fields: the new '
-        . 'properties read null instead of being absent. Every field the old DTOs carried is unchanged.',
+        'Unreleased: same addition, seen from a payload that predates the field: alternativeSigner '
+        . 'reads null instead of being absent. Every field the old DTO carried is unchanged.',
 
     'durablePowerOfAttorney/with-industry-code' =>
+        'Unreleased: same as above.',
+
+    'durablePowerOfAttorney/with-gender-and-delivery' =>
         'Unreleased: same as above.',
 
     'durablePowerOfAttorney/customs-no-number' =>
@@ -51,6 +45,6 @@ return [
         'Unreleased: same as above.',
 
     'durablePowersOfAttorney/list' =>
-        'Unreleased: same as above. All six entries can go once the compared-against tag carries '
-        . 'the fields.',
+        'Unreleased: same as above. All eight entries can go once the compared-against tag carries '
+        . 'the field.',
 ];

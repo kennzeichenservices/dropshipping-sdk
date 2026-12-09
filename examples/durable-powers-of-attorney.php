@@ -35,11 +35,14 @@ $request = DS::durablePowerOfAttorney(
     signerLastName: 'Musterfrau',
     signerGender: Gender::Female,
     signerEmail: 'erika.musterfrau@example.com',
-    // Omitted, the API sets the maximum: one year from today.
+    // Omitted, the API sets the maximum: one year from tomorrow.
     expirationDate: null,
     // Omitted, both registration documents go to the vehicle holder. Takes the same
     // DS::registrationDeliveryConfigurations(...) as a registration, see vehicle-registration.php.
     deliveryConfigurations: null,
+    // Someone signing in place of the signer. Needs vehicleRegistrationAlternativeSignerAllowed
+    // on the client in the admin GUI, the API answers 400 otherwise.
+    // alternativeSigner: DS::alternativeSigner('Max', 'Mustermann', 'max.mustermann@example.com'),
 );
 
 $created = $client->vehicleRegistrations->createDurablePowerOfAttorney($request);

@@ -39,6 +39,12 @@ use Dropshipping\Support\Validator;
  * service type code but `HA`, which a legal person cannot order anyway.
  *
  * Up to SDK 2.7.3 the IBAN and BIC were part of the customization.
+ *
+ * ## Alternative signer
+ *
+ * {@see $alternativeSigner} names someone who signs for the company in place
+ * of its legal representative. Only accepted from a client that has
+ * `vehicleRegistrationAlternativeSignerAllowed` switched on in the admin GUI.
  */
 final readonly class VehicleRegistrationLegalPersonProvidedPersonData implements VehicleRegistrationLegalPersonPersonDataInterface
 {
@@ -52,13 +58,14 @@ final readonly class VehicleRegistrationLegalPersonProvidedPersonData implements
     private const NOT_BLANK_PATTERN = '/\S/';
 
     /**
-     * @param Address     $address                Address of the legal person. Its name fields name a contact person, see the class docblock.
-     * @param string      $name                   Name of the legal person, 1–255 characters.
-     * @param string      $industryCode           Code of the industry (Wirtschaftszweig) of the legal person, exactly three characters of A–Z and 0–9. See GET /vehicleHolderIndustries.
-     * @param string      $companyNumber          Company register number for the company verification, e.g. "HRB 123456", 1–100 characters and not blank.
-     * @param string|null $customsMajorCustomerId Major customer ID of the customs administration (Zoll-GK-Nr.), three digits, an upper case letter and four digits. Replaces the SEPA direct debit mandate, so $iban and $bic must be null with it.
-     * @param string|null $iban                   IBAN for the recurring vehicle tax debit, 15–34 characters. Required unless $customsMajorCustomerId is set.
-     * @param string|null $bic                    BIC belonging to the IBAN, 8–11 characters. Required for an IBAN starting with MC, SM or CH, optional otherwise.
+     * @param Address                                   $address                Address of the legal person. Its name fields name a contact person, see the class docblock.
+     * @param string                                    $name                   Name of the legal person, 1–255 characters.
+     * @param string                                    $industryCode           Code of the industry (Wirtschaftszweig) of the legal person, exactly three characters of A–Z and 0–9. See GET /vehicleHolderIndustries.
+     * @param string                                    $companyNumber          Company register number for the company verification, e.g. "HRB 123456", 1–100 characters and not blank.
+     * @param string|null                               $customsMajorCustomerId Major customer ID of the customs administration (Zoll-GK-Nr.), three digits, an upper case letter and four digits. Replaces the SEPA direct debit mandate, so $iban and $bic must be null with it.
+     * @param string|null                               $iban                   IBAN for the recurring vehicle tax debit, 15–34 characters. Required unless $customsMajorCustomerId is set.
+     * @param string|null                               $bic                    BIC belonging to the IBAN, 8–11 characters. Required for an IBAN starting with MC, SM or CH, optional otherwise.
+     * @param VehicleRegistrationAlternativeSigner|null $alternativeSigner      Person signing for the company in place of its legal representative. Null leaves it out of the payload.
      *
      * @throws DropshippingException When a value violates the API constraints.
      */
@@ -70,6 +77,7 @@ final readonly class VehicleRegistrationLegalPersonProvidedPersonData implements
         public ?string $customsMajorCustomerId = null,
         public ?string $iban = null,
         public ?string $bic = null,
+        public ?VehicleRegistrationAlternativeSigner $alternativeSigner = null,
     ) {
         Validator::requireStringLength($name, 'personData.name', 1, 255);
         Validator::requirePattern($industryCode, 'personData.industryCode', self::INDUSTRY_CODE_PATTERN, 'be three characters of A-Z and 0-9');
@@ -130,6 +138,7 @@ final readonly class VehicleRegistrationLegalPersonProvidedPersonData implements
             'iban' => $this->iban,
             'bic' => $this->bic,
             'address' => $this->address->toArray(),
+            'alternativeSigner' => $this->alternativeSigner?->toArray(),
         ], static fn (mixed $value): bool => $value !== null);
     }
 }

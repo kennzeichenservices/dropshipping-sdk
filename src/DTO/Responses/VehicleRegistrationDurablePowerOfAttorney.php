@@ -15,19 +15,24 @@ use Dropshipping\Support\Hydrator;
  * says whether the documents were generated and signed, {@see $active} whether
  * it was revoked since. {@see isUsable()} combines both with the expiration
  * date.
+ *
+ * {@see $signer} is nullable since the spec allows the API to return null
+ * there, without saying when. {@see $alternativeSigner} is set where someone
+ * signed in place of the legal representative.
  */
 final readonly class VehicleRegistrationDurablePowerOfAttorney
 {
     private const CONTEXT = 'VehicleRegistrationDurablePowerOfAttorney';
 
     /**
-     * @param string                                                  $id                     UUID of the power of attorney. Webhook events reference it by this ID.
-     * @param string                                                  $expirationDate         Date the power of attorney expires, YYYY-MM-DD.
-     * @param bool                                                    $active                 False once revoked, true otherwise.
-     * @param VehicleRegistrationDurablePowerOfAttorneyStatus         $status                 Processing status. Unmodelled values come back as Unknown.
-     * @param VehicleRegistrationDurablePowerOfAttorneyCompanyDetails $company                The company it was issued for.
-     * @param VehicleRegistrationDurablePowerOfAttorneySignerDetails  $signer                 The person who signs for the company.
-     * @param VehicleRegistrationDeliveryConfigurationsDetails|null   $deliveryConfigurations Where the registration documents go. Null where the API returns none, which means both go to the vehicle holder.
+     * @param string                                                      $id                     UUID of the power of attorney. Webhook events reference it by this ID.
+     * @param string                                                      $expirationDate         Date the power of attorney expires, YYYY-MM-DD.
+     * @param bool                                                        $active                 False once revoked, true otherwise.
+     * @param VehicleRegistrationDurablePowerOfAttorneyStatus             $status                 Processing status. Unmodelled values come back as Unknown.
+     * @param VehicleRegistrationDurablePowerOfAttorneyCompanyDetails     $company                The company it was issued for.
+     * @param VehicleRegistrationDurablePowerOfAttorneySignerDetails|null $signer                 The person who signs for the company. Null where the API returns none.
+     * @param VehicleRegistrationDeliveryConfigurationsDetails|null       $deliveryConfigurations Where the registration documents go. Null where the API returns none, which means both go to the vehicle holder.
+     * @param VehicleRegistrationAlternativeSignerDetails|null            $alternativeSigner      The person signing in place of $signer. Null where there is none.
      */
     public function __construct(
         public string $id,
@@ -35,8 +40,9 @@ final readonly class VehicleRegistrationDurablePowerOfAttorney
         public bool $active,
         public VehicleRegistrationDurablePowerOfAttorneyStatus $status,
         public VehicleRegistrationDurablePowerOfAttorneyCompanyDetails $company,
-        public VehicleRegistrationDurablePowerOfAttorneySignerDetails $signer,
+        public ?VehicleRegistrationDurablePowerOfAttorneySignerDetails $signer,
         public ?VehicleRegistrationDeliveryConfigurationsDetails $deliveryConfigurations = null,
+        public ?VehicleRegistrationAlternativeSignerDetails $alternativeSigner = null,
     ) {
     }
 
@@ -47,7 +53,9 @@ final readonly class VehicleRegistrationDurablePowerOfAttorney
      */
     public static function fromArray(array $data): self
     {
+        $signer = Hydrator::optionalArray($data, 'signer', self::CONTEXT);
         $deliveryConfigurations = Hydrator::optionalArray($data, 'deliveryConfigurations', self::CONTEXT);
+        $alternativeSigner = Hydrator::optionalArray($data, 'alternativeSigner', self::CONTEXT);
 
         return new self(
             id: Hydrator::requireString($data, 'id', self::CONTEXT),
@@ -63,12 +71,15 @@ final readonly class VehicleRegistrationDurablePowerOfAttorney
             company: VehicleRegistrationDurablePowerOfAttorneyCompanyDetails::fromArray(
                 Hydrator::requireArray($data, 'company', self::CONTEXT),
             ),
-            signer: VehicleRegistrationDurablePowerOfAttorneySignerDetails::fromArray(
-                Hydrator::requireArray($data, 'signer', self::CONTEXT),
-            ),
+            signer: $signer === null
+                ? null
+                : VehicleRegistrationDurablePowerOfAttorneySignerDetails::fromArray($signer),
             deliveryConfigurations: $deliveryConfigurations === null
                 ? null
                 : VehicleRegistrationDeliveryConfigurationsDetails::fromArray($deliveryConfigurations),
+            alternativeSigner: $alternativeSigner === null
+                ? null
+                : VehicleRegistrationAlternativeSignerDetails::fromArray($alternativeSigner),
         );
     }
 

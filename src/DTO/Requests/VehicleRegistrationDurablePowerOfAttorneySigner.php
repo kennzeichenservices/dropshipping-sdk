@@ -20,7 +20,7 @@ final readonly class VehicleRegistrationDurablePowerOfAttorneySigner
      * @param string $firstName First name, 1–100 characters.
      * @param string $lastName  Last name, 1–100 characters.
      * @param Gender $gender    Gender.
-     * @param string $email     Email address, 3–255 characters.
+     * @param string $email     Email address, 3–100 characters.
      *
      * @throws DropshippingException When a value violates the API constraints.
      */
@@ -32,7 +32,7 @@ final readonly class VehicleRegistrationDurablePowerOfAttorneySigner
     ) {
         Validator::requireStringLength($firstName, 'signer.firstName', 1, 100);
         Validator::requireStringLength($lastName, 'signer.lastName', 1, 100);
-        Validator::requireStringLength($email, 'signer.email', 3, 255);
+        Validator::requireStringLength($email, 'signer.email', 3, 100);
         Validator::requireEmail($email, 'signer.email');
     }
 
