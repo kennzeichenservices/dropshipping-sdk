@@ -35,9 +35,7 @@ use Dropshipping\Support\Validator;
  * Someone who signs in place of {@see $signer}, see
  * {@see VehicleRegistrationAlternativeSigner}. Only accepted from a client that
  * has `vehicleRegistrationAlternativeSignerAllowed` switched on in the admin GUI.
- * {@see $signer} stays required next to it: although the spec marks it nullable,
- * the API answers 400 to a null or missing signer, with or without an
- * alternative signer (checked against the 2.7.0 dev API in December 2026).
+ * {@see $signer} stays required next to it.
  */
 final readonly class VehicleRegistrationDurablePowerOfAttorneyCreationRequest
 {

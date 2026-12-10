@@ -37,7 +37,7 @@ final class VehicleRegistrationDurablePowersOfAttorneyResponseTest extends TestC
         self::assertSame('DE0123456789000', $record->company->taxData->iban);
         self::assertSame('BYLADEM1001', $record->company->taxData->bic);
         self::assertNull($record->company->taxData->customsMajorCustomerId);
-        self::assertSame('signer@localhost.test', $record->signer?->email);
+        self::assertSame('signer@localhost.test', $record->signer->email);
         self::assertSame(Gender::Male, $record->signer->gender);
         self::assertNull($record->alternativeSigner);
         self::assertSame(
@@ -307,6 +307,8 @@ final class VehicleRegistrationDurablePowersOfAttorneyResponseTest extends TestC
         yield 'missing active' => [$without('active'), 'active'];
         yield 'missing expirationDate' => [$without('expirationDate'), 'expirationDate'];
         yield 'missing company' => [$without('company'), 'company'];
+        yield 'missing signer' => [$without('signer'), 'signer'];
+        yield 'null signer' => [['signer' => null] + self::record(), 'signer'];
         yield 'signer as string' => [['signer' => 'Erika'] + self::record(), 'signer'];
         yield 'missing taxData' => [$without('company', 'taxData'), 'taxData'];
         yield 'missing signer email' => [$without('signer', 'email'), 'email'];
@@ -330,20 +332,15 @@ final class VehicleRegistrationDurablePowersOfAttorneyResponseTest extends TestC
         self::assertSame('Max', $record->alternativeSigner?->firstName);
         self::assertSame('Muster', $record->alternativeSigner->lastName);
         self::assertSame('max@localhost.test', $record->alternativeSigner->email);
-        self::assertSame('signer@localhost.test', $record->signer?->email);
+        self::assertSame('signer@localhost.test', $record->signer->email);
     }
 
-    public function test_fromArray_reads_null_or_missing_signers_as_null(): void
+    public function test_fromArray_reads_a_missing_alternative_signer_as_null(): void
     {
         $data = self::record();
-        unset($data['signer']);
+        unset($data['alternativeSigner']);
 
-        foreach ([$data, ['signer' => null, 'alternativeSigner' => null] + self::record()] as $payload) {
-            $record = VehicleRegistrationDurablePowerOfAttorney::fromArray($payload);
-
-            self::assertNull($record->signer);
-            self::assertNull($record->alternativeSigner);
-        }
+        self::assertNull(VehicleRegistrationDurablePowerOfAttorney::fromArray($data)->alternativeSigner);
     }
 
     public function test_listing_reports_a_missing_or_malformed_list(): void

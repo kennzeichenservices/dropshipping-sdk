@@ -46,7 +46,7 @@ characters of `A-Z` and `0-9`), only the API knows which codes exist. When readi
 ## Signer
 
 The signer's `gender` is required. When reading, `signer->gender` is `null` for a record that was
-stored without one, and `signer` itself may be `null` since the spec marks it nullable.
+stored without one.
 
 An `alternativeSigner` (first name, last name, email) signs in place of the signer. The API only takes
 it when `vehicleRegistrationAlternativeSignerAllowed` is switched on for the client in the admin GUI

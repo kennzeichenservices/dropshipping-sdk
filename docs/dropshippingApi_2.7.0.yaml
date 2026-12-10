@@ -7,7 +7,7 @@ servers:
   - url: https://{host}/dropshipping-api/{dropshippingClientId}/2.7.0
     variables:
       host:
-        default: PLACEHOLDER_DROPSHIPPING_API_HOST_DEFAULT
+        default: api.kennzeichen.dev
         description: API host
       dropshippingClientId:
         default: 0
@@ -1954,6 +1954,7 @@ components:
           maxLength: 255
     VehicleRegistrationAlternativeSigner:
       type: object
+      nullable: true
       required:
         - firstName
         - lastName
@@ -2407,7 +2408,6 @@ components:
 
     VehicleRegistrationDurablePowerOfAttorneySigner:
       type: object
-      nullable: true
       required:
         - firstName
         - lastName

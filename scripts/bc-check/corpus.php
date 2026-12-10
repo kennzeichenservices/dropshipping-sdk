@@ -312,7 +312,7 @@ return [
     ['durablePowerOfAttorney/with-alternative-signer', 'Dropshipping\DTO\Responses\VehicleRegistrationDurablePowerOfAttorney', [
         'alternativeSigner' => ['firstName' => 'Max', 'lastName' => 'Muster', 'email' => 'max@localhost.test'],
     ] + $durablePowerOfAttorney],
-    ['durablePowerOfAttorney/null-signer', 'Dropshipping\DTO\Responses\VehicleRegistrationDurablePowerOfAttorney', [
+    ['MALFORMED durablePowerOfAttorney/null-signer', 'Dropshipping\DTO\Responses\VehicleRegistrationDurablePowerOfAttorney', [
         'signer' => null,
         'alternativeSigner' => ['firstName' => 'Max', 'lastName' => 'Muster', 'email' => 'max@localhost.test'],
     ] + $durablePowerOfAttorney],

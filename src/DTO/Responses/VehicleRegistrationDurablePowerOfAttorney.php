@@ -16,9 +16,8 @@ use Dropshipping\Support\Hydrator;
  * it was revoked since. {@see isUsable()} combines both with the expiration
  * date.
  *
- * {@see $signer} is nullable since the spec allows the API to return null
- * there, without saying when. {@see $alternativeSigner} is set where someone
- * signed in place of the legal representative.
+ * {@see $alternativeSigner} is set where someone signs in place of the legal
+ * representative.
  */
 final readonly class VehicleRegistrationDurablePowerOfAttorney
 {
@@ -30,7 +29,7 @@ final readonly class VehicleRegistrationDurablePowerOfAttorney
      * @param bool                                                        $active                 False once revoked, true otherwise.
      * @param VehicleRegistrationDurablePowerOfAttorneyStatus             $status                 Processing status. Unmodelled values come back as Unknown.
      * @param VehicleRegistrationDurablePowerOfAttorneyCompanyDetails     $company                The company it was issued for.
-     * @param VehicleRegistrationDurablePowerOfAttorneySignerDetails|null $signer                 The person who signs for the company. Null where the API returns none.
+     * @param VehicleRegistrationDurablePowerOfAttorneySignerDetails      $signer                 The person who signs for the company.
      * @param VehicleRegistrationDeliveryConfigurationsDetails|null       $deliveryConfigurations Where the registration documents go. Null where the API returns none, which means both go to the vehicle holder.
      * @param VehicleRegistrationAlternativeSignerDetails|null            $alternativeSigner      The person signing in place of $signer. Null where there is none.
      */
@@ -40,7 +39,7 @@ final readonly class VehicleRegistrationDurablePowerOfAttorney
         public bool $active,
         public VehicleRegistrationDurablePowerOfAttorneyStatus $status,
         public VehicleRegistrationDurablePowerOfAttorneyCompanyDetails $company,
-        public ?VehicleRegistrationDurablePowerOfAttorneySignerDetails $signer,
+        public VehicleRegistrationDurablePowerOfAttorneySignerDetails $signer,
         public ?VehicleRegistrationDeliveryConfigurationsDetails $deliveryConfigurations = null,
         public ?VehicleRegistrationAlternativeSignerDetails $alternativeSigner = null,
     ) {
@@ -53,7 +52,6 @@ final readonly class VehicleRegistrationDurablePowerOfAttorney
      */
     public static function fromArray(array $data): self
     {
-        $signer = Hydrator::optionalArray($data, 'signer', self::CONTEXT);
         $deliveryConfigurations = Hydrator::optionalArray($data, 'deliveryConfigurations', self::CONTEXT);
         $alternativeSigner = Hydrator::optionalArray($data, 'alternativeSigner', self::CONTEXT);
 
@@ -71,9 +69,9 @@ final readonly class VehicleRegistrationDurablePowerOfAttorney
             company: VehicleRegistrationDurablePowerOfAttorneyCompanyDetails::fromArray(
                 Hydrator::requireArray($data, 'company', self::CONTEXT),
             ),
-            signer: $signer === null
-                ? null
-                : VehicleRegistrationDurablePowerOfAttorneySignerDetails::fromArray($signer),
+            signer: VehicleRegistrationDurablePowerOfAttorneySignerDetails::fromArray(
+                Hydrator::requireArray($data, 'signer', self::CONTEXT),
+            ),
             deliveryConfigurations: $deliveryConfigurations === null
                 ? null
                 : VehicleRegistrationDeliveryConfigurationsDetails::fromArray($deliveryConfigurations),

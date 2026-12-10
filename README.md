@@ -844,8 +844,7 @@ characters of `A-Z` and `0-9`), the API checks existence. When reading, `company
 `alternativeSigner` names someone who signs in place of the signer. It needs
 `vehicleRegistrationAlternativeSignerAllowed` on your client, see
 [alternative signer](#submitting-a-vehicle-registration). When reading, `alternativeSigner` is
-`null` where there is none. `signer` can be `null` too since the spec marks it nullable, so check
-it before reading `signer->email`.
+`null` where there is none.
 
 `deliveryConfigurations` takes the same `DS::registrationDeliveryConfigurations(...)` as a
 registration. The spec does not say which one wins where both are given.
