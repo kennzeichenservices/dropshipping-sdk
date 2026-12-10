@@ -1,6 +1,17 @@
 # Changelog
 
 All notable changes to this project will be documented in this file.
+## [2.7.7] — 2026-12-10
+
+### Bug Fixes
+
+- Make the durable power of attorney signer required again
+- Restore changelog sections dropped by the v2.7.6 release
+
+### Testing
+
+- Reserve a random plate in the license plate reservation test
+
 ## [2.7.6] — 2026-12-09
 
 ### Bug Fixes
